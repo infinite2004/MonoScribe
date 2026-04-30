@@ -5,35 +5,21 @@
 // =======================
 // You MUST pick the correct display class for your exact 7.5" panel.
 // In GxEPD2, different 7.5" panels map to different classes.
-//
-// Common ones (depending on your panel):
-//  - GxEPD2_750      (typically 800x480)
-//  - GxEPD2_750_T7   (typically 880x528 "HD")
-//
-// If compile fails here, open:
-// .pio/libdeps/<env>/GxEPD2/src/epd/
-// and pick the exact 7.5" class name that matches your Waveshare panel.
 
-#define SPI_SPEED 2000000 // Slow down SPI for stability
-static const bool EINK_USE_PARTIAL_REFRESH = true; // faster updates, lower contrast
+#define SPI_SPEED 2000000
+static const bool EINK_USE_PARTIAL_REFRESH = true;
 
 #include <GxEPD2_BW.h>
 #include <Fonts/FreeMono9pt7b.h>
 #include <Fonts/FreeMonoBold9pt7b.h>
-// #include <Fonts/FreeMono12pt7b.h>
 
 // =======================
-// YOUR E-INK PINS (EDIT)
+// YOUR E-INK PINS
 // =======================
-// These MUST match your ESP32 e-paper driver board wiring.
 static const int EPD_CS   = 15;
 static const int EPD_DC   = 27;
 static const int EPD_RST  = 26;
 static const int EPD_BUSY = 25;
-
-// =======================
-// DISPLAY OBJECT (CHOOSE ONE)
-// =======================
 
 // Option A: 7.5" 800x480 (paged, low-RAM)
 GxEPD2_BW<GxEPD2_750_GDEY075T7, 16> display(GxEPD2_750_GDEY075T7(EPD_CS, EPD_DC, EPD_RST, EPD_BUSY));
@@ -51,7 +37,6 @@ static uint32_t uiRefreshCount = 0;
 static void refreshPanelUi() {
   uiRefreshCount++;
 
-  // Every ~20 UI updates, do a full refresh to de-ghost + re-sync panel
   if (uiRefreshCount % 20 == 0) {
     refreshPanelFull();
     return;
@@ -80,75 +65,6 @@ static void drawFooter(const String& hint) {
   display.setCursor(10, h - 8);
   display.print(hint);
   display.setTextColor(GxEPD_BLACK);
-}
-
-void einkInit() {
-  display.init(115200, true, 50, false);
-
-  display.setRotation(0);  // <-- rotate 90° (try 0/1/2/3)
-  display.setTextColor(GxEPD_BLACK);
-  display.setFullWindow();
-
-  display.firstPage();
-  do {
-    display.fillScreen(GxEPD_WHITE);
-    display.drawRect(0, 0, display.width(), display.height(), GxEPD_BLACK);
-    display.setFont(&FreeMonoBold9pt7b);
-    display.setCursor(12, 40);
-    display.print("E-INK OK");
-  } while (display.nextPage());
-
-  refreshPanelFull(); // force full refresh for strong black text
-}
-
-void einkShowSplash(const String& title, const String& subtitle) {
-  display.setFullWindow();
-  display.firstPage();
-  do {
-    display.fillScreen(GxEPD_WHITE);
-    display.setFont(&FreeMonoBold9pt7b);
-    display.setCursor(20, 60);
-    display.print(title);
-
-    display.setFont(&FreeMono9pt7b);
-    display.setCursor(20, 90);
-    display.print(subtitle);
-
-    display.setCursor(20, 130);
-    display.print("Loading...");
-  } while (display.nextPage());
-
-  refreshPanelFull(); // force full refresh for strong black text
-}
-
-bool fsListTxtFiles(const String& dir, std::vector<String>& out) {
-  out.clear();
-  if (!LittleFS.exists(dir)) return false;
-
-  File root = LittleFS.open(dir, "r");
-  if (!root || !root.isDirectory()) return false;
-
-  File f = root.openNextFile();
-  while (f) {
-    if (!f.isDirectory()) {
-      String name = String(f.name());
-      if (name.endsWith(".txt")) out.push_back(name);
-    }
-    f = root.openNextFile();
-  }
-  return true;
-}
-
-bool fsReadTextFile(const String& path, String& out) {
-  out = "";
-  if (!LittleFS.exists(path)) return false;
-
-  File f = LittleFS.open(path, "r");
-  if (!f) return false;
-
-  while (f.available()) out += (char)f.read();
-  f.close();
-  return true;
 }
 
 static std::vector<String> wrapLines(const String& text, int maxChars) {
@@ -187,11 +103,184 @@ static std::vector<String> wrapLines(const String& text, int maxChars) {
   return lines;
 }
 
+void einkInit() {
+  display.init(115200, true, 50, false);
+
+  display.setRotation(0);
+  display.setTextColor(GxEPD_BLACK);
+  display.setFullWindow();
+
+  display.firstPage();
+  do {
+    display.fillScreen(GxEPD_WHITE);
+    display.drawRect(0, 0, display.width(), display.height(), GxEPD_BLACK);
+    display.setFont(&FreeMonoBold9pt7b);
+    display.setCursor(12, 40);
+    display.print("E-INK OK");
+  } while (display.nextPage());
+
+  refreshPanelFull();
+}
+
+void einkShowSplash(const String& title, const String& subtitle) {
+  display.setFullWindow();
+  display.firstPage();
+  do {
+    display.fillScreen(GxEPD_WHITE);
+    display.setFont(&FreeMonoBold9pt7b);
+    display.setCursor(20, 60);
+    display.print(title);
+
+    display.setFont(&FreeMono9pt7b);
+    display.setCursor(20, 90);
+    display.print(subtitle);
+
+    display.setCursor(20, 130);
+    display.print("Loading...");
+  } while (display.nextPage());
+
+  refreshPanelFull();
+}
+
+void einkRenderHome() {
+  display.setFullWindow();
+  display.firstPage();
+  do {
+    display.fillScreen(GxEPD_WHITE);
+
+    display.setFont(&FreeMonoBold9pt7b);
+    display.setTextColor(GxEPD_BLACK);
+    display.setCursor(20, 55);
+    display.print("MONOSCRIBE");
+
+    display.setFont(&FreeMono9pt7b);
+    int y = 100;
+    int lh = 28;
+
+    display.setCursor(30, y);        display.print("n  New note");
+    display.setCursor(30, y += lh);  display.print("f  Files");
+    display.setCursor(30, y += lh);  display.print("e  Editor");
+    display.setCursor(30, y += lh);  display.print("a  AI help");
+    display.setCursor(30, y += lh);  display.print("h  Help");
+
+    drawFooter(": command mode   e editor   h help");
+
+  } while (display.nextPage());
+
+  refreshPanelFull();
+}
+
+void einkRenderCommandGuide() {
+  display.setFullWindow();
+  display.firstPage();
+  do {
+    display.fillScreen(GxEPD_WHITE);
+
+    drawHeader("COMMAND MODE");
+    drawFooter("Type command + Enter");
+
+    display.setFont(&FreeMono9pt7b);
+    display.setTextColor(GxEPD_BLACK);
+
+    int y = 60;
+    int lh = 24;
+
+    display.setCursor(20, y);        display.print("Start every command with ':'");
+    display.setCursor(20, y += lh);  display.print("Examples:");
+    display.setCursor(40, y += lh);  display.print(":save");
+    display.setCursor(40, y += lh);  display.print(":files");
+    display.setCursor(40, y += lh);  display.print(":view");
+    display.setCursor(40, y += lh);  display.print(":new project");
+    display.setCursor(40, y += lh);  display.print(":ai summarize");
+
+  } while (display.nextPage());
+
+  refreshPanelUi();
+}
+
+void einkRenderDeleteConfirm(const String& filename) {
+  display.setFullWindow();
+  display.firstPage();
+  do {
+    display.fillScreen(GxEPD_WHITE);
+
+    drawHeader("DELETE FILE?");
+    drawFooter("y yes   n cancel   b back");
+
+    display.setFont(&FreeMonoBold9pt7b);
+    display.setTextColor(GxEPD_BLACK);
+    display.setCursor(25, 85);
+    display.print(filename);
+
+    display.setFont(&FreeMono9pt7b);
+    display.setCursor(25, 135);
+    display.print("This cannot be undone.");
+
+  } while (display.nextPage());
+
+  refreshPanelUi();
+}
+
+void einkRenderStatusMessage(const String& title, const String& body) {
+  display.setFullWindow();
+  display.firstPage();
+  do {
+    display.fillScreen(GxEPD_WHITE);
+
+    drawHeader(title);
+    drawFooter("e editor   h help   : command");
+
+    display.setFont(&FreeMono9pt7b);
+    display.setTextColor(GxEPD_BLACK);
+
+    int y = 70;
+    int lh = 22;
+
+    auto lines = wrapLines(body, 70);
+    for (int i = 0; i < (int)lines.size() && i < 12; i++) {
+      display.setCursor(20, y + i * lh);
+      display.print(lines[i]);
+    }
+
+  } while (display.nextPage());
+
+  refreshPanelUi();
+}
+
+bool fsListTxtFiles(const String& dir, std::vector<String>& out) {
+  out.clear();
+  if (!LittleFS.exists(dir)) return false;
+
+  File root = LittleFS.open(dir, "r");
+  if (!root || !root.isDirectory()) return false;
+
+  File f = root.openNextFile();
+  while (f) {
+    if (!f.isDirectory()) {
+      String name = String(f.name());
+      if (name.endsWith(".txt")) out.push_back(name);
+    }
+    f = root.openNextFile();
+  }
+  return true;
+}
+
+bool fsReadTextFile(const String& path, String& out) {
+  out = "";
+  if (!LittleFS.exists(path)) return false;
+
+  File f = LittleFS.open(path, "r");
+  if (!f) return false;
+
+  while (f.available()) out += (char)f.read();
+  f.close();
+  return true;
+}
+
 void einkRenderFileList(const String& dir, const std::vector<String>& files, int selected, int scroll) {
   const int rowH = 26;
   const int topY = 42;
   const int listLeft = 10;
-  const int listRight = display.width() - 16;
 
   display.setFullWindow();
   display.firstPage();
@@ -200,7 +289,7 @@ void einkRenderFileList(const String& dir, const std::vector<String>& files, int
 
     String header = "FILES (" + String((int)files.size()) + ")  " + dir;
     drawHeader(header);
-    drawFooter("j/k move  o open  d del  b back  r refresh");
+    drawFooter("j/k move  o open  n new  d del  b back  r refresh");
 
     display.setFont(&FreeMono9pt7b);
 
@@ -227,7 +316,6 @@ void einkRenderFileList(const String& dir, const std::vector<String>& files, int
         display.setTextColor(GxEPD_BLACK);
       }
 
-      // Show just the filename tail
       String name = files[idx];
       int slash = name.lastIndexOf('/');
       if (slash >= 0) name = name.substring(slash + 1);
@@ -238,7 +326,6 @@ void einkRenderFileList(const String& dir, const std::vector<String>& files, int
       if (isSel) display.setTextColor(GxEPD_BLACK);
     }
 
-    // Scroll indicator
     if (!files.empty()) {
       int barX = display.width() - 10;
       int barTop = topY - 18;
@@ -252,9 +339,7 @@ void einkRenderFileList(const String& dir, const std::vector<String>& files, int
 
   } while (display.nextPage());
 
-  refreshPanelUi(); // partial by default for speed
-
-  // display.hibernate(); // Disabled for faster refresh (optional: use powerOff() or just nothing)
+  refreshPanelUi();
 }
 
 void einkRenderFileView(const String& path, const String& content, int scrollLine) {
@@ -263,7 +348,6 @@ void einkRenderFileView(const String& path, const String& content, int scrollLin
   do {
     display.fillScreen(GxEPD_WHITE);
 
-    // Header
     String name = path;
     int slash = name.lastIndexOf('/');
     if (slash >= 0) name = name.substring(slash + 1);
@@ -273,12 +357,11 @@ void einkRenderFileView(const String& path, const String& content, int scrollLin
     display.setFont(&FreeMono9pt7b);
     display.setTextColor(GxEPD_BLACK);
 
-    // Wrap text (roughly)
-    int maxChars = 80; // adjust if font/rotation changes
+    int maxChars = 58;
     auto lines = wrapLines(content, maxChars);
 
     int y = 44;
-    int lineH = 18;
+    int lineH = 22;
     int maxLines = (display.height() - 26 - y) / lineH;
 
     for (int i = 0; i < maxLines; i++) {
@@ -303,48 +386,90 @@ void einkRenderFileView(const String& path, const String& content, int scrollLin
 
   } while (display.nextPage());
 
-  refreshPanelUi(); // partial by default for speed
-
-  // display.hibernate();
+  refreshPanelUi();
 }
 
 void einkRenderNotePreview(const String& title, const String& content, int scrollLine) {
   display.setFullWindow();
   display.firstPage();
+
+  String mainText = content;
+  String aiText = "";
+
+  int aiStart = content.lastIndexOf("[AI]");
+  int aiEnd = content.lastIndexOf("[/AI]");
+
+  if (aiStart >= 0 && aiEnd > aiStart) {
+    mainText = content.substring(0, aiStart);
+    aiText = content.substring(aiStart + 4, aiEnd);
+    aiText.trim();
+  }
+
   do {
     display.fillScreen(GxEPD_WHITE);
 
     drawHeader("NOTE  " + title);
-    drawFooter("j/k scroll  e edit  :edit back");
+    drawFooter("j/k scroll  e edit  :ai summarize");
 
     display.setFont(&FreeMono9pt7b);
     display.setTextColor(GxEPD_BLACK);
 
-    int maxChars = 80;
-    auto lines = wrapLines(content, maxChars);
+    int leftX = 10;
+    int topY = 48;
+    int lineH = 22;
+    int maxChars = 58;
 
-    int y = 44;
-    int lineH = 18;
-    int maxLines = (display.height() - 26 - y) / lineH;
+    int summaryBoxY = display.height() - 150;
+    int textBottomY = summaryBoxY - 12;
+
+    auto lines = wrapLines(mainText, maxChars);
+    int maxLines = (textBottomY - topY) / lineH;
 
     for (int i = 0; i < maxLines; i++) {
       int li = scrollLine + i;
       if (li >= (int)lines.size()) break;
-      display.setCursor(10, y + i * lineH);
+
+      display.setCursor(leftX, topY + i * lineH);
       display.print(lines[li]);
     }
+
+    // AI Summary Box
+    display.drawRect(10, summaryBoxY, display.width() - 20, 120, GxEPD_BLACK);
+
+    display.setFont(&FreeMonoBold9pt7b);
+    display.setCursor(20, summaryBoxY + 24);
+    display.print("AI SUMMARY");
+
+    display.setFont(&FreeMono9pt7b);
+
+    if (aiText.length() == 0) {
+      display.setCursor(20, summaryBoxY + 55);
+      display.print("No summary yet.");
+      display.setCursor(20, summaryBoxY + 80);
+      display.print("Type :ai summarize");
+    } else {
+      auto aiLines = wrapLines(aiText, 70);
+
+      int aiY = summaryBoxY + 55;
+      int aiLineH = 18;
+
+      for (int i = 0; i < (int)aiLines.size() && i < 3; i++) {
+        display.setCursor(20, aiY + i * aiLineH);
+        display.print(aiLines[i]);
+      }
+    }
+
   } while (display.nextPage());
 
-  refreshPanelUi(); // partial by default for speed
+  refreshPanelUi();
 }
-
 void einkRenderHelp() {
   display.setFullWindow();
   display.firstPage();
   do {
     display.fillScreen(GxEPD_WHITE);
     drawHeader("HELP / COMMANDS");
-    drawFooter("b back   :edit back   e edit");
+    drawFooter("b back   e edit   : command");
 
     display.setFont(&FreeMono9pt7b);
     display.setTextColor(GxEPD_BLACK);
@@ -352,22 +477,23 @@ void einkRenderHelp() {
     int y = 50;
     int lh = 18;
 
-    display.setCursor(10, y);           display.print("ESP32 Commands:");
-    display.setCursor(10, y += lh);     display.print(":help  :files/:fm  :open <name>");
-    display.setCursor(10, y += lh);     display.print(":use <name>  :new <name>  :rename <name>");
-    display.setCursor(10, y += lh);     display.print(":del  :view  :edit");
-    display.setCursor(10, y += lh);     display.print(":s(save)  :l(load)  :c(clear)");
-    display.setCursor(10, y += lh);     display.print(":sync  :time  :end  :ics  :dumpics  :dumpsess");
+    display.setCursor(10, y);           display.print("Basic:");
+    display.setCursor(10, y += lh);     display.print(":save     save note");
+    display.setCursor(10, y += lh);     display.print(":files    browse notes");
+    display.setCursor(10, y += lh);     display.print(":new name create note");
+    display.setCursor(10, y += lh);     display.print(":view     show note on e-ink");
+    display.setCursor(10, y += lh);     display.print(":edit     return to editor");
     y += lh;
 
-    display.setCursor(10, y += lh);     display.print("File Manager keys (on e-ink):");
-    display.setCursor(10, y += lh);     display.print("j/k move   o open   d delete   r refresh   e edit");
+    display.setCursor(10, y += lh);     display.print("Files:");
+    display.setCursor(10, y += lh);     display.print("j/k move  o open  d delete  b back");
+    display.setCursor(10, y += lh);     display.print(":open name  :use name  :rename name");
     y += lh;
 
-    display.setCursor(10, y += lh);     display.print("AI (runs on Raspberry Pi):");
+    display.setCursor(10, y += lh);     display.print("AI on Raspberry Pi:");
+    display.setCursor(10, y += lh);     display.print(":ai help");
     display.setCursor(10, y += lh);     display.print(":ai summarize");
     display.setCursor(10, y += lh);     display.print(":ai rewrite concise");
-    display.setCursor(10, y += lh);     display.print(":ai summarize file <name>  (if enabled)");
   } while (display.nextPage());
 
   refreshPanelUi();
