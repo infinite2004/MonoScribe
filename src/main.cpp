@@ -82,8 +82,8 @@ bool fsOK = false;
 
 // ===== WiFi + Time (NTP) =====
 const bool USE_WIFI_TIME = true;
-const char* WIFI_SSID = "Abdulq";
-const char* WIFI_PASS = "osmk37xxaagqk";
+const char* WIFI_SSID = "___";
+const char* WIFI_PASS = "___";
 const char* TZ_NY = "EST5EDT,M3.2.0/2,M11.1.0/2";
 bool timeOK = false;
 
