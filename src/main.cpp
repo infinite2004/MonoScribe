@@ -3,6 +3,7 @@
 // safer delete confirmation, and save-without-surprise-preview behavior.
 
 #include <Arduino.h>
+#include "secrets.h"
 #include <U8g2lib.h>
 #include <SPI.h>
 #include <LittleFS.h>
@@ -82,8 +83,8 @@ bool fsOK = false;
 
 // ===== WiFi + Time (NTP) =====
 const bool USE_WIFI_TIME = true;
-const char* WIFI_SSID = "___";
-const char* WIFI_PASS = "___";
+const char* WIFI_SSID = MONOSCRIBE_WIFI_SSID;
+const char* WIFI_PASS = MONOSCRIBE_WIFI_PASS;
 const char* TZ_NY = "EST5EDT,M3.2.0/2,M11.1.0/2";
 bool timeOK = false;
 
